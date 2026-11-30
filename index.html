@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Retirement & Goal Planning Calculators</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F0F2EC;
+    --surface: #FFFFFF;
+    --surface-alt: #E6E9E0;
+    --ink: #17242A;
+    --ink-soft: #55656A;
+    --ink-faint: #8B9694;
+    --accent: #AD7F24;
+    --accent-strong: #8A6419;
+    --accent-soft: #F3E6C8;
+    --growth: #2E7A5B;
+    --growth-soft: #DCEEE4;
+    --warn: #AC4B30;
+    --warn-soft: #F3DED6;
+    --rule: #D8DBCF;
+    --shadow: 0 1px 2px rgba(23,36,42,0.06), 0 8px 24px rgba(23,36,42,0.06);
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #10181B;
+      --surface: #182224;
+      --surface-alt: #1F2A2C;
+      --ink: #ECEEE8;
+      --ink-soft: #A3AFAB;
+      --ink-faint: #70807C;
+      --accent: #D9A64E;
+      --accent-strong: #EFC376;
+      --accent-soft: #352A15;
+      --growth: #54B78C;
+      --growth-soft: #16332A;
+      --warn: #E08C6E;
+      --warn-soft: #3A241D;
+      --rule: #2A3537;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 28px rgba(0,0,0,0.35);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #10181B;
+    --surface: #182224;
+    --surface-alt: #1F2A2C;
+    --ink: #ECEEE8;
+    --ink-soft: #A3AFAB;
+    --ink-faint: #70807C;
+    --accent: #D9A64E;
+    --accent-strong: #EFC376;
+    --accent-soft: #352A15;
+    --growth: #54B78C;
+    --growth-soft: #16332A;
+    --warn: #E08C6E;
+    --warn-soft: #3A241D;
+    --rule: #2A3537;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 28px rgba(0,0,0,0.35);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html {
+    scroll-padding-top: env(safe-area-inset-top, 0px);
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: 'Spectral', Georgia, serif; margin: 0; font-weight: 600; }
+  .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+
+  .wrap {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 28px 20px 64px;
+  }
+
+  header.top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  header.top h1 { font-size: clamp(22px, 3.4vw, 30px); color: var(--ink); letter-spacing: -0.01em; }
+  header.top p { margin: 4px 0 0; color: var(--ink-soft); font-size: 14.5px; max-width: 50ch; }
+
+  nav.tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface-alt);
+    border-radius: 11px;
+    padding: 4px;
+    width: fit-content;
+    margin: 0 0 22px;
+  }
+  nav.tabs button {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font: 600 14.5px 'IBM Plex Sans', sans-serif;
+    padding: 9px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  nav.tabs button.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (min-width: 880px) {
+    .layout { grid-template-columns: 360px 1fr; gap: 20px; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .card h2 { font-size: 17px; margin-bottom: 14px; color: var(--ink); }
+
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    margin-bottom: 7px;
+    font-weight: 500;
+  }
+  .field label span.val {
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 13.5px;
+  }
+  .field input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 4px;
+    margin: 2px 0 0;
+  }
+  .field input[type="text"], .field input[type="number"] {
+    width: 100%;
+    border: 1px solid var(--rule);
+    background: var(--bg);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font: 500 14.5px 'IBM Plex Sans', sans-serif;
+  }
+  .field input[type="text"]:focus, .field input[type="number"]:focus, .field input[type="range"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  details.advanced {
+    margin-top: 18px;
+    border-top: 1px solid var(--rule);
+    padding-top: 14px;
+  }
+  details.advanced summary {
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--accent-strong);
+    list-style: none;
+  }
+  details.advanced summary::-webkit-details-marker { display: none; }
+  details.advanced summary::before { content: "Advanced assumptions  "; }
+  details.advanced[open] summary::before { content: "Advanced assumptions  "; }
+  details.advanced .field { margin-top: 16px; }
+
+  button.reset {
+    appearance: none;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    color: var(--ink-soft);
+    font: 600 13px 'IBM Plex Sans', sans-serif;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 18px;
+  }
+  button.reset:hover { color: var(--ink); border-color: var(--ink-faint); }
+
+  .results { display: grid; gap: 18px; }
+
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 26px;
+    box-shadow: var(--shadow);
+    display: grid;
+    gap: 18px;
+  }
+  @media (min-width: 620px) {
+    .hero { grid-template-columns: 1fr 1fr; }
+  }
+  .stat .stat-label { font-size: 13px; color: var(--ink-soft); font-weight: 500; margin-bottom: 6px; }
+  .stat .stat-value { font-size: clamp(26px, 4vw, 34px); font-weight: 700; color: var(--ink); line-height: 1.1; }
+  .stat .stat-sub { font-size: 12.5px; color: var(--ink-faint); margin-top: 5px; }
+  .stat.growth .stat-value { color: var(--growth); }
+  .stat.warn .stat-value { color: var(--warn); }
+
+  .chartcard {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+  .chartcard h3 { font-size: 14.5px; color: var(--ink-soft); font-weight: 600; margin-bottom: 14px; }
+  .chart-wrap { width: 100%; overflow-x: auto; }
+  svg.chart { width: 100%; height: auto; display: block; min-width: 420px; }
+
+  .breakdown {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+  }
+  .breakdown h3 { font-size: 14.5px; color: var(--ink-soft); font-weight: 600; margin-bottom: 10px; }
+  .breakdown .row {
+    display: flex;
+    justify-content: space-between;
+    padding: 9px 0;
+    border-bottom: 1px dashed var(--rule);
+    font-size: 14.5px;
+  }
+  .breakdown .row:last-child { border-bottom: none; }
+  .breakdown .row .label { color: var(--ink-soft); }
+  .breakdown .row .value { font-weight: 600; }
+
+  .alt-note {
+    font-size: 13px;
+    color: var(--ink-soft);
+    background: var(--accent-soft);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-top: 2px;
+  }
+  .alt-note strong { color: var(--ink); }
+
+  footer.credit {
+    margin-top: 30px;
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    text-align: center;
+  }
+  footer.credit p { margin: 0 0 6px; }
+  footer.credit p:last-child { margin-bottom: 0; }
+  footer.credit .entity { color: var(--ink); font-weight: 600; }
+  footer.credit a { color: var(--accent-strong); }
+
+  .book-call-wrap {
+    margin-top: 16px;
+    display: flex;
+    justify-content: center;
+  }
+  .btn.book-call {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    background: var(--accent);
+    color: #fff;
+    font: 700 14px 'IBM Plex Sans', sans-serif;
+    padding: 11px 20px;
+    border-radius: 9px;
+    border: 1px solid var(--accent);
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .btn.book-call:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+  header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+  @media (max-width: 620px) { .btn.book-call { width: 100%; justify-content: center; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>Retirement & Goal Planning Calculators</h1>
+      <p>Adjust the numbers live with your audience — figures update instantly as you move the sliders.</p>
+    </div>
+    <a class="btn book-call" href="https://thefynprint.com/assistance-flow/mutual-fund/financial-planning" target="_blank" rel="noopener">Book a call with us →</a>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="active" data-tab="retirement" role="tab" aria-selected="true">Retirement Corpus</button>
+    <button data-tab="goal" role="tab" aria-selected="false">Goal Planner</button>
+  </nav>
+
+  <!-- RETIREMENT PANEL -->
+  <section class="panel active" id="panel-retirement">
+    <div class="layout">
+      <div class="card">
+        <h2>Your details</h2>
+
+        <div class="field">
+          <label>Current age <span class="val num" id="r_currentAge_val">30</span></label>
+          <input type="range" id="r_currentAge" min="18" max="55" step="1" value="30">
+        </div>
+
+        <div class="field">
+          <label>Retirement age <span class="val num" id="r_retireAge_val">60</span></label>
+          <input type="range" id="r_retireAge" min="45" max="70" step="1" value="60">
+        </div>
+
+        <div class="field">
+          <label>Life expectancy <span class="val num" id="r_lifeExp_val">85</span></label>
+          <input type="range" id="r_lifeExp" min="70" max="100" step="1" value="85">
+        </div>
+
+        <div class="field">
+          <label>Current monthly expenses <span class="val num" id="r_expense_val">₹60,000</span></label>
+          <input type="range" id="r_expense" min="10000" max="300000" step="1000" value="60000">
+        </div>
+
+        <div class="field">
+          <label>Existing retirement savings <span class="val num" id="r_existing_val">₹5,00,000</span></label>
+          <input type="range" id="r_existing" min="0" max="20000000" step="50000" value="500000">
+        </div>
+
+        <details class="advanced">
+          <summary></summary>
+          <div class="field">
+            <label>Inflation rate <span class="val num" id="r_inflation_val">6.0%</span></label>
+            <input type="range" id="r_inflation" min="3" max="10" step="0.5" value="6">
+          </div>
+          <div class="field">
+            <label>Expected return before retirement <span class="val num" id="r_preReturn_val">11.0%</span></label>
+            <input type="range" id="r_preReturn" min="4" max="16" step="0.5" value="11">
+          </div>
+          <div class="field">
+            <label>Expected return after retirement <span class="val num" id="r_postReturn_val">7.0%</span></label>
+            <input type="range" id="r_postReturn" min="3" max="12" step="0.5" value="7">
+          </div>
+        </details>
+
+        <button class="reset" id="r_reset">Reset to example</button>
+      </div>
+
+      <div class="results">
+        <div class="hero">
+          <div class="stat">
+            <div class="stat-label">Corpus needed at retirement</div>
+            <div class="stat-value num" id="r_corpus">—</div>
+            <div class="stat-sub" id="r_corpus_sub">—</div>
+          </div>
+          <div class="stat growth">
+            <div class="stat-label">Monthly SIP required</div>
+            <div class="stat-value num" id="r_sip">—</div>
+            <div class="stat-sub" id="r_sip_sub">—</div>
+          </div>
+        </div>
+
+        <div class="chartcard">
+          <h3>Projected corpus growth to retirement</h3>
+          <div class="chart-wrap"><svg class="chart" id="r_chart" viewBox="0 0 640 220" preserveAspectRatio="xMidYMid meet"></svg></div>
+        </div>
+
+        <div class="breakdown">
+          <h3>Breakdown</h3>
+          <div class="row"><span class="label">Years to retirement</span><span class="value num" id="r_years">—</span></div>
+          <div class="row"><span class="label">Years in retirement</span><span class="value num" id="r_yearsRet">—</span></div>
+          <div class="row"><span class="label">Monthly expense at retirement (inflated)</span><span class="value num" id="r_futureExpense">—</span></div>
+          <div class="row"><span class="label">Future value of existing savings</span><span class="value num" id="r_fvExisting">—</span></div>
+          <div class="row"><span class="label">Remaining gap to fund via SIP</span><span class="value num" id="r_gap">—</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GOAL PANEL -->
+  <section class="panel" id="panel-goal">
+    <div class="layout">
+      <div class="card">
+        <h2>Your goal</h2>
+
+        <div class="field">
+          <label>Goal name</label>
+          <input type="text" id="g_name" value="Child's higher education" maxlength="40">
+        </div>
+
+        <div class="field">
+          <label>Cost of the goal today <span class="val num" id="g_cost_val">₹25,00,000</span></label>
+          <input type="range" id="g_cost" min="50000" max="30000000" step="50000" value="2500000">
+        </div>
+
+        <div class="field">
+          <label>Years to goal <span class="val num" id="g_years_val">15</span></label>
+          <input type="range" id="g_years" min="1" max="30" step="1" value="15">
+        </div>
+
+        <div class="field">
+          <label>Savings already set aside <span class="val num" id="g_existing_val">₹1,00,000</span></label>
+          <input type="range" id="g_existing" min="0" max="10000000" step="25000" value="100000">
+        </div>
+
+        <details class="advanced">
+          <summary></summary>
+          <div class="field">
+            <label>Expected cost inflation <span class="val num" id="g_inflation_val">7.0%</span></label>
+            <input type="range" id="g_inflation" min="3" max="12" step="0.5" value="7">
+          </div>
+          <div class="field">
+            <label>Expected investment return <span class="val num" id="g_return_val">11.0%</span></label>
+            <input type="range" id="g_return" min="4" max="16" step="0.5" value="11">
+          </div>
+        </details>
+
+        <button class="reset" id="g_reset">Reset to example</button>
+      </div>
+
+      <div class="results">
+        <div class="hero">
+          <div class="stat">
+            <div class="stat-label">Future cost of goal</div>
+            <div class="stat-value num" id="g_future">—</div>
+            <div class="stat-sub" id="g_future_sub">—</div>
+          </div>
+          <div class="stat growth">
+            <div class="stat-label">Monthly SIP required</div>
+            <div class="stat-value num" id="g_sip">—</div>
+            <div class="stat-sub">to reach the goal on time</div>
+          </div>
+        </div>
+
+        <div class="chartcard">
+          <h3>Projected savings growth to goal</h3>
+          <div class="chart-wrap"><svg class="chart" id="g_chart" viewBox="0 0 640 220" preserveAspectRatio="xMidYMid meet"></svg></div>
+        </div>
+
+        <div class="breakdown">
+          <h3>Breakdown</h3>
+          <div class="row"><span class="label">Future value of existing savings</span><span class="value num" id="g_fvExisting">—</span></div>
+          <div class="row"><span class="label">Remaining gap to fund</span><span class="value num" id="g_gap">—</span></div>
+        </div>
+
+        <div class="alt-note" id="g_alt">—</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="book-call-wrap">
+    <a class="btn book-call" href="https://thefynprint.com/assistance-flow/mutual-fund/financial-planning" target="_blank" rel="noopener">Book a call with us →</a>
+  </div>
+
+  <footer class="credit">
+    <p>For illustration during the webinar only — actual returns and tax treatment vary by product and market conditions.</p>
+    <p class="entity">Finright Wealth Advisors LLP · SEBI RIA INA000022589</p>
+    <p>For more support · Email: <a href="mailto:support@finrightwealth.com">support@finrightwealth.com</a></p>
+  </footer>
+</div>
+
+<script>
+  // ---------- helpers ----------
+  function fmtFull(n) {
+    n = Math.round(n);
+    return '₹' + n.toLocaleString('en-IN');
+  }
+  function fmtShort(n) {
+    const abs = Math.abs(n);
+    if (abs >= 1e7) return '₹' + (n / 1e7).toFixed(2) + ' Cr';
+    if (abs >= 1e5) return '₹' + (n / 1e5).toFixed(2) + ' L';
+    if (abs >= 1e3) return '₹' + (n / 1e3).toFixed(1) + ' K';
+    return '₹' + Math.round(n).toLocaleString('en-IN');
+  }
+  function clamp0(n) { return n < 0 ? 0 : n; }
+
+  function requiredSIP(shortfall, annualReturnPct, years) {
+    if (shortfall <= 0) return 0;
+    const i = annualReturnPct / 100 / 12;
+    const n = years * 12;
+    if (n <= 0) return shortfall;
+    if (i === 0) return shortfall / n;
+    const factor = (((Math.pow(1 + i, n) - 1) / i) * (1 + i));
+    return shortfall / factor;
+  }
+
+  function fvLumpsum(principal, annualReturnPct, years) {
+    return principal * Math.pow(1 + annualReturnPct / 100, years);
+  }
+
+  // builds a year-by-year balance series given a starting lumpsum + monthly SIP compounding
+  function projectSeries(startLumpsum, monthlySIP, annualReturnPct, years) {
+    const i = annualReturnPct / 100 / 12;
+    let balance = startLumpsum;
+    const points = [{ year: 0, value: balance }];
+    for (let y = 1; y <= years; y++) {
+      for (let m = 0; m < 12; m++) {
+        balance = balance * (1 + i) + monthlySIP;
+      }
+      points.push({ year: y, value: balance });
+    }
+    return points;
+  }
+
+  function drawChart(svgEl, points, targetValue, color) {
+    const W = 640, H = 220, padL = 46, padR = 16, padT = 16, padB = 28;
+    const maxVal = Math.max(targetValue || 0, ...points.map(p => p.value)) * 1.05;
+    const years = points[points.length - 1].year || 1;
+
+    const xScale = (yr) => padL + (yr / years) * (W - padL - padR);
+    const yScale = (val) => H - padB - (val / maxVal) * (H - padT - padB);
+
+    let path = '';
+    points.forEach((p, idx) => {
+      const x = xScale(p.year), y = yScale(p.value);
+      path += (idx === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1) + ' ';
+    });
+
+    const areaPath = path + 'L' + xScale(years).toFixed(1) + ' ' + (H - padB) + ' L' + xScale(0).toFixed(1) + ' ' + (H - padB) + ' Z';
+
+    const gridY1 = yScale(maxVal);
+    const targetY = yScale(targetValue || 0);
+
+    let svg = '';
+    svg += `<line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="var(--rule)" stroke-width="1"/>`;
+    svg += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="var(--rule)" stroke-width="1"/>`;
+
+    if (targetValue > 0) {
+      svg += `<line x1="${padL}" y1="${targetY.toFixed(1)}" x2="${W - padR}" y2="${targetY.toFixed(1)}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="4 4"/>`;
+      svg += `<text x="${W - padR}" y="${(targetY - 6).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--warn)" font-family="IBM Plex Sans, sans-serif">Target</text>`;
+    }
+
+    svg += `<path d="${areaPath}" fill="${color}" fill-opacity="0.12" stroke="none"/>`;
+    svg += `<path d="${path.trim()}" fill="none" stroke="${color}" stroke-width="2.5"/>`;
+
+    svg += `<text x="${padL}" y="${H - 8}" font-size="11" fill="var(--ink-faint)" font-family="IBM Plex Sans, sans-serif">Year 0</text>`;
+    svg += `<text x="${W - padR}" y="${H - 8}" text-anchor="end" font-size="11" fill="var(--ink-faint)" font-family="IBM Plex Sans, sans-serif">Year ${years}</text>`;
+    svg += `<text x="${padL}" y="${padT + 4}" font-size="11" fill="var(--ink-faint)" font-family="IBM Plex Sans, sans-serif">${fmtShort(maxVal)}</text>`;
+
+    svgEl.innerHTML = svg;
+  }
+
+  // ---------- tabs ----------
+  document.querySelectorAll('nav.tabs button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('nav.tabs button').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
+      document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ---------- retirement calculator ----------
+  const rIds = ['r_currentAge', 'r_retireAge', 'r_lifeExp', 'r_expense', 'r_existing', 'r_inflation', 'r_preReturn', 'r_postReturn'];
+  const rDefaults = { r_currentAge: 30, r_retireAge: 60, r_lifeExp: 85, r_expense: 60000, r_existing: 500000, r_inflation: 6, r_preReturn: 11, r_postReturn: 7 };
+
+  function rGet(id) { return parseFloat(document.getElementById(id).value); }
+
+  function rUpdateLabels() {
+    document.getElementById('r_currentAge_val').textContent = rGet('r_currentAge');
+    document.getElementById('r_retireAge_val').textContent = rGet('r_retireAge');
+    document.getElementById('r_lifeExp_val').textContent = rGet('r_lifeExp');
+    document.getElementById('r_expense_val').textContent = fmtFull(rGet('r_expense'));
+    document.getElementById('r_existing_val').textContent = fmtFull(rGet('r_existing'));
+    document.getElementById('r_inflation_val').textContent = rGet('r_inflation').toFixed(1) + '%';
+    document.getElementById('r_preReturn_val').textContent = rGet('r_preReturn').toFixed(1) + '%';
+    document.getElementById('r_postReturn_val').textContent = rGet('r_postReturn').toFixed(1) + '%';
+  }
+
+  function rCompute() {
+    rUpdateLabels();
+    const currentAge = rGet('r_currentAge');
+    const retireAge = rGet('r_retireAge');
+    const lifeExp = rGet('r_lifeExp');
+    const expense = rGet('r_expense');
+    const existing = rGet('r_existing');
+    const inflation = rGet('r_inflation');
+    const preReturn = rGet('r_preReturn');
+    const postReturn = rGet('r_postReturn');
+
+    const yearsToRetire = Math.max(retireAge - currentAge, 0);
+    const yearsInRetirement = Math.max(lifeExp - retireAge, 1);
+
+    const futureMonthlyExpense = expense * Math.pow(1 + inflation / 100, yearsToRetire);
+    const futureAnnualExpense = futureMonthlyExpense * 12;
+
+    const rReal = ((1 + postReturn / 100) / (1 + inflation / 100)) - 1;
+    let corpusRequired;
+    if (Math.abs(rReal) < 0.0001) {
+      corpusRequired = futureAnnualExpense * yearsInRetirement;
+    } else {
+      corpusRequired = futureAnnualExpense * (1 - Math.pow(1 + rReal, -yearsInRetirement)) / rReal * (1 + rReal);
+    }
+
+    const fvExisting = fvLumpsum(existing, preReturn, yearsToRetire);
+    const gap = clamp0(corpusRequired - fvExisting);
+    const sip = requiredSIP(gap, preReturn, yearsToRetire);
+
+    document.getElementById('r_corpus').textContent = fmtShort(corpusRequired);
+    document.getElementById('r_corpus_sub').textContent = fmtFull(corpusRequired) + ' in today\u2019s future rupees';
+    document.getElementById('r_sip').textContent = fmtFull(sip) + '/mo';
+    document.getElementById('r_sip_sub').textContent = 'for ' + yearsToRetire + ' years, at ' + preReturn.toFixed(1) + '% expected return';
+
+    document.getElementById('r_years').textContent = yearsToRetire;
+    document.getElementById('r_yearsRet').textContent = yearsInRetirement;
+    document.getElementById('r_futureExpense').textContent = fmtFull(futureMonthlyExpense) + '/mo';
+    document.getElementById('r_fvExisting').textContent = fmtShort(fvExisting);
+    document.getElementById('r_gap').textContent = fmtShort(gap);
+
+    const series = projectSeries(existing, sip, preReturn, yearsToRetire);
+    drawChart(document.getElementById('r_chart'), series, corpusRequired, getComputedStyle(document.documentElement).getPropertyValue('--growth') || '#2E7A5B');
+  }
+
+  rIds.forEach(id => document.getElementById(id).addEventListener('input', rCompute));
+  document.getElementById('r_reset').addEventListener('click', () => {
+    rIds.forEach(id => document.getElementById(id).value = rDefaults[id]);
+    rCompute();
+  });
+
+  // ---------- goal calculator ----------
+  const gIds = ['g_cost', 'g_years', 'g_existing', 'g_inflation', 'g_return'];
+  const gDefaults = { g_cost: 2500000, g_years: 15, g_existing: 100000, g_inflation: 7, g_return: 11 };
+
+  function gGet(id) { return parseFloat(document.getElementById(id).value); }
+
+  function gUpdateLabels() {
+    document.getElementById('g_cost_val').textContent = fmtFull(gGet('g_cost'));
+    document.getElementById('g_years_val').textContent = gGet('g_years');
+    document.getElementById('g_existing_val').textContent = fmtFull(gGet('g_existing'));
+    document.getElementById('g_inflation_val').textContent = gGet('g_inflation').toFixed(1) + '%';
+    document.getElementById('g_return_val').textContent = gGet('g_return').toFixed(1) + '%';
+  }
+
+  function gCompute() {
+    gUpdateLabels();
+    const name = document.getElementById('g_name').value || 'your goal';
+    const cost = gGet('g_cost');
+    const years = gGet('g_years');
+    const existing = gGet('g_existing');
+    const inflation = gGet('g_inflation');
+    const ret = gGet('g_return');
+
+    const futureCost = cost * Math.pow(1 + inflation / 100, years);
+    const fvExisting = fvLumpsum(existing, ret, years);
+    const gap = clamp0(futureCost - fvExisting);
+    const sip = requiredSIP(gap, ret, years);
+    const lumpsumAlt = gap / Math.pow(1 + ret / 100, years);
+
+    document.getElementById('g_future').textContent = fmtShort(futureCost);
+    document.getElementById('g_future_sub').textContent = 'cost of \u201c' + name + '\u201d in ' + years + ' years';
+    document.getElementById('g_sip').textContent = fmtFull(sip) + '/mo';
+
+    document.getElementById('g_fvExisting').textContent = fmtShort(fvExisting);
+    document.getElementById('g_gap').textContent = fmtShort(gap);
+
+    document.getElementById('g_alt').innerHTML = 'Alternative: investing a <strong>' + fmtShort(lumpsumAlt) + '</strong> lumpsum today, at ' + ret.toFixed(1) + '% expected return, reaches the same goal.';
+
+    const series = projectSeries(existing, sip, ret, years);
+    drawChart(document.getElementById('g_chart'), series, futureCost, getComputedStyle(document.documentElement).getPropertyValue('--growth') || '#2E7A5B');
+  }
+
+  gIds.forEach(id => document.getElementById(id).addEventListener('input', gCompute));
+  document.getElementById('g_name').addEventListener('input', gCompute);
+  document.getElementById('g_reset').addEventListener('click', () => {
+    gIds.forEach(id => document.getElementById(id).value = gDefaults[id]);
+    document.getElementById('g_name').value = "Child's higher education";
+    gCompute();
+  });
+
+  rCompute();
+  gCompute();
+</script>
+</body>
+</html>
